@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoSQL Social Network API — Mock Demo</title>
+<meta name="description" content="Mock demo of an Express, Mongoose and MongoDB social network REST API with sample users, thoughts, friends and reactions.">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#17202b;--muted:#5c6879;--accent:#0e7490;--accent2:#ecfeff;--line:#dce3ec;--warn:#fff7e6;--warn-line:#e8a317;--code:#111827}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--accent)}:focus-visible{outline:3px solid #f59e0b;outline-offset:2px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 18px 48px}
+.banner{background:var(--warn);border:2px solid var(--warn-line);border-radius:12px;padding:14px 16px;font-weight:650;margin-bottom:20px}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:.1em 0}.sub{color:var(--muted);max-width:72ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+.user{border:1px solid var(--line);border-radius:12px;padding:13px;margin:0 0 11px;background:#fbfdff}
+.avatar{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;margin-right:9px;vertical-align:middle}
+.muted{color:var(--muted);font-size:.93rem}.friend{display:inline-block;background:var(--accent2);color:#155e75;border-radius:999px;padding:2px 9px;margin:3px 3px 0 0;font-size:.82rem;font-weight:650}
+.thought{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:15px;margin:0 0 13px;background:#fff}
+.thought p{margin:.45em 0}.reaction{background:#f4f7fa;border-radius:9px;padding:8px 11px;margin:7px 0}
+label{font-weight:650;display:block;margin:12px 0 6px}input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid #b7c2d1;border-radius:9px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+button{cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:9px 14px;border-radius:9px;font-weight:650;margin-top:12px}
+button.secondary{background:#fff;color:var(--accent)}button:hover{filter:brightness(1.07)}
+.reaction-form{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end}.reaction-form button{margin-top:0;white-space:nowrap}
+pre{background:var(--code);color:#e5e7eb;border-radius:12px;padding:16px;overflow:auto;max-height:560px;font-size:.88rem;line-height:1.5}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.toolbar button{margin-top:0}
+footer{color:var(--muted);margin-top:28px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.reaction-form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="banner" role="note">⚠ Mock demo — sample data only. The original is an Express/Mongoose/MongoDB REST API.</div>
+<header>
+<p class="muted">Backend portfolio project · Interactive mock</p>
+<h1>NoSQL Social Network API</h1>
+<p class="sub">Browse sample users and thoughts, then add your own thought or reaction. Everything happens in memory in this page — refresh or reset to restore the sample data. No server or database is contacted.</p>
+<p><a href="https://github.com/Letmego1st/NoSQL-Social-Network-API">View the original repository on GitHub →</a></p>
+<div class="toolbar">
+<button type="button" id="toggle-json" class="secondary" aria-expanded="false" aria-controls="json-section">Show JSON view</button>
+<button type="button" id="reset" class="secondary">Reset sample data</button>
+<span id="status" class="muted" aria-live="polite"></span>
+</div>
+</header>
+
+<main>
+<div class="layout">
+<section class="card" aria-labelledby="users-heading">
+<h2 id="users-heading">Users</h2>
+<p class="muted" id="user-count"></p>
+<div id="users"></div>
+</section>
+
+<div>
+<section class="card" aria-labelledby="add-heading">
+<h2 id="add-heading">Add a thought</h2>
+<form id="thought-form">
+<label for="thought-user">Post as</label>
+<select id="thought-user" required></select>
+<label for="thought-text">Thought <span class="muted">(280 characters max)</span></label>
+<textarea id="thought-text" maxlength="280" required placeholder="Share something with the mock network…"></textarea>
+<button type="submit">Post thought</button>
+</form>
+</section>
+
+<section class="card" aria-labelledby="feed-heading">
+<h2 id="feed-heading">Thoughts feed</h2>
+<p class="muted" id="feed-count" aria-live="polite"></p>
+<div id="feed"></div>
+</section>
+</div>
+</div>
+
+<section class="card" id="json-section" aria-labelledby="json-heading" hidden>
+<h2 id="json-heading">JSON view — mock API response</h2>
+<p class="muted">Current in-memory data, shaped like responses from <code>GET /api/users</code> and <code>GET /api/thoughts</code>. It updates as you post.</p>
+<pre id="json" tabindex="0" aria-label="Current mock data as JSON"></pre>
+</section>
+</main>
+<footer>Mock demo with invented sample data. See the <a href="https://github.com/Letmego1st/NoSQL-Social-Network-API">original NoSQL Social Network API repository</a> for the Express / Mongoose / MongoDB implementation.</footer>
+</div>
+
+<script>
+"use strict";
+const seed={
+ users:[
+  {id:"u1",username:"maya_codes",email:"maya@example.com",friendIds:["u2","u3"]},
+  {id:"u2",username:"devon_builds",email:"devon@example.com",friendIds:["u1","u4"]},
+  {id:"u3",username:"priya_ships",email:"priya@example.com",friendIds:["u1","u5"]},
+  {id:"u4",username:"sam_debugs",email:"sam@example.com",friendIds:["u2","u5"]},
+  {id:"u5",username:"lee_learns",email:"lee@example.com",friendIds:["u3","u4"]}
+ ],
+ thoughts:[
+  {id:"t1",thoughtText:"Finally got my Mongoose virtuals working — friendCount and reactionCount make the API responses so much cleaner.",username:"maya_codes",createdAt:"2026-12-18T15:30:00.000Z",
+   reactions:[{reactionId:"r1",reactionBody:"Virtuals are a game changer!",username:"devon_builds",createdAt:"2026-12-18T16:02:00.000Z"},
+              {reactionId:"r2",reactionBody:"Nice — did you use getters too?",username:"priya_ships",createdAt:"2026-12-18T16:20:00.000Z"}]},
+  {id:"t2",thoughtText:"Hot take: designing your document schema around your queries beats normalizing everything like SQL.",username:"devon_builds",createdAt:"2026-12-19T09:12:00.000Z",
+   reactions:[{reactionId:"r3",reactionBody:"Embed what you read together.",username:"sam_debugs",createdAt:"2026-12-19T09:40:00.000Z"}]},
+  {id:"t3",thoughtText:"Shipped a tiny social API today: users, thoughts, friends and reactions, all tested in Insomnia.",username:"priya_ships",createdAt:"2026-12-19T18:45:00.000Z",
+   reactions:[{reactionId:"r4",reactionBody:"Congrats! Cascade delete next?",username:"lee_learns",createdAt:"2026-12-19T19:05:00.000Z"}]},
+  {id:"t4",thoughtText:"Reminder to self: validate emails in the schema, not just in the route handler.",username:"sam_debugs",createdAt:"2026-12-20T08:15:00.000Z",reactions:[]}
+ ]
+};
+let state, counter=100;
+const $=id=>document.getElementById(id);
+const userByName=name=>state.users.find(u=>u.username===name);
+const fmtDate=iso=>new Date(iso).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+
+function reset(){
+ state=JSON.parse(JSON.stringify(seed)); counter=100;
+ render(); setStatus("Sample data restored.");
+}
+function setStatus(msg){$("status").textContent=msg;}
+
+function renderUsers(){
+ const box=$("users"); box.replaceChildren();
+ $("user-count").textContent=state.users.length+" sample users";
+ state.users.forEach(u=>{
+  const thoughts=state.thoughts.filter(t=>t.username===u.username).length;
+  const card=document.createElement("article"); card.className="user";
+  const head=document.createElement("p");
+  const av=document.createElement("span"); av.className="avatar"; av.setAttribute("aria-hidden","true");
+  av.textContent=u.username.slice(0,1).toUpperCase();
+  const name=document.createElement("strong"); name.textContent=u.username;
+  head.append(av,name);
+  const meta=document.createElement("p"); meta.className="muted";
+  meta.textContent=u.email+" · "+u.friendIds.length+" friends · "+thoughts+" thought"+(thoughts===1?"":"s");
+  const friends=document.createElement("p");
+  u.friendIds.forEach(fid=>{
+   const f=state.users.find(x=>x.id===fid); if(!f)return;
+   const chip=document.createElement("span"); chip.className="friend"; chip.textContent=f.username;
+   friends.append(chip);
+  });
+  card.append(head,meta,friends); box.append(card);
+ });
+ const select=$("thought-user"), keep=select.value; select.replaceChildren();
+ state.users.forEach(u=>{
+  const o=document.createElement("option"); o.value=u.username; o.textContent=u.username; select.append(o);
+ });
+ if(keep&&userByName(keep))select.value=keep;
+}
+
+function renderFeed(){
+ const feed=$("feed"); feed.replaceChildren();
+ const sorted=[...state.thoughts].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+ $("feed-count").textContent=sorted.length+" thought"+(sorted.length===1?"":"s")+", newest first.";
+ sorted.forEach(t=>{
+  const card=document.createElement("article"); card.className="thought";
+  const head=document.createElement("p");
+  const av=document.createElement("span"); av.className="avatar"; av.setAttribute("aria-hidden","true");
+  av.textContent=t.username.slice(0,1).toUpperCase();
+  const name=document.createElement("strong"); name.textContent=t.username;
+  const when=document.createElement("span"); when.className="muted"; when.textContent=" · "+fmtDate(t.createdAt);
+  head.append(av,name,when);
+  const body=document.createElement("p"); body.textContent=t.thoughtText;
+  const count=document.createElement("p"); count.className="muted";
+  count.textContent=t.reactions.length+" reaction"+(t.reactions.length===1?"":"s");
+  card.append(head,body,count);
+  t.reactions.forEach(r=>{
+   const div=document.createElement("div"); div.className="reaction";
+   const line=document.createElement("p");
+   const who=document.createElement("strong"); who.textContent=r.username;
+   const what=document.createElement("span"); what.textContent=" — "+r.reactionBody;
+   const whenR=document.createElement("span"); whenR.className="muted"; whenR.textContent=" · "+fmtDate(r.createdAt);
+   line.append(who,what,whenR); div.append(line); card.append(div);
+  });
+  const form=document.createElement("form"); form.className="reaction-form";
+  const fieldWrap=document.createElement("div");
+  const label=document.createElement("label");
+  const inputId="reaction-"+t.id;
+  label.htmlFor=inputId; label.textContent="React as "+$("thought-user").value;
+  const input=document.createElement("input");
+  input.id=inputId; input.type="text"; input.maxLength=280; input.required=true;
+  input.placeholder="Add a reaction…"; input.autocomplete="off";
+  fieldWrap.append(label,input);
+  const btn=document.createElement("button"); btn.type="submit"; btn.textContent="Add reaction";
+  form.append(fieldWrap,btn);
+  form.addEventListener("submit",e=>{
+   e.preventDefault();
+   const text=input.value.trim(); if(!text)return;
+   t.reactions.push({reactionId:"r"+(++counter),reactionBody:text,
+    username:$("thought-user").value,createdAt:new Date().toISOString()});
+   render(); setStatus("Reaction added to "+t.username+"'s thought.");
+  });
+  card.append(form); feed.append(card);
+ });
+}
+
+function apiView(){
+ return {
+  "GET /api/users":state.users.map(u=>({_id:u.id,username:u.username,email:u.email,
+   thoughts:state.thoughts.filter(t=>t.username===u.username).map(t=>t.id),
+   friends:u.friendIds,friendCount:u.friendIds.length})),
+  "GET /api/thoughts":state.thoughts.map(t=>({_id:t.id,thoughtText:t.thoughtText,
+   username:t.username,createdAt:t.createdAt,reactions:t.reactions,
+   reactionCount:t.reactions.length}))
+ };
+}
+function renderJson(){$("json").textContent=JSON.stringify(apiView(),null,2);}
+function render(){renderUsers();renderFeed();renderJson();}
+
+$("thought-form").addEventListener("submit",e=>{
+ e.preventDefault();
+ const text=$("thought-text").value.trim(); if(!text)return;
+ state.thoughts.push({id:"t"+(++counter),thoughtText:text,
+  username:$("thought-user").value,createdAt:new Date().toISOString(),reactions:[]});
+ $("thought-text").value="";
+ render(); setStatus("Thought posted as "+$("thought-user").value+".");
+});
+$("thought-user").addEventListener("change",renderFeed);
+$("toggle-json").addEventListener("click",()=>{
+ const section=$("json-section"), show=section.hidden;
+ section.hidden=!show;
+ $("toggle-json").setAttribute("aria-expanded",String(show));
+ $("toggle-json").textContent=show?"Hide JSON view":"Show JSON view";
+ if(show)renderJson();
+});
+$("reset").addEventListener("click",reset);
+reset(); setStatus("");
+</script>
+</body>
+</html>
